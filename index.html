@@ -14,18 +14,316 @@
         font-family: 'Tajawal', sans-serif;
       }
     </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "react": "https://aistudiocdn.com/react@^19.2.0",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/"
-  }
-}
-</script>
-</head>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client"
+      }
+    }
+    </script>
+  </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/index.tsx"></script>
+    <script type="text/babel" data-type="module">
+      import React, { useState, useCallback } from 'react';
+      import ReactDOM from 'react-dom/client';
+
+      // --- المحتوى من constants.tsx ---
+
+      const PermissionIcon = ({ permission, className = 'w-6 h-6' }) => {
+        const icons = {
+          'الموقع الجغرافي': (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          ),
+          'الكاميرا': (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          ),
+          'الميكروفون': (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+            </svg>
+          ),
+          'الصور': (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          ),
+          'جهات الاتصال': (
+            <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+          )
+        };
+        return icons[permission] || null;
+      };
+
+      const CHALLENGES = [
+        {
+          id: 'google_maps',
+          appName: 'Google Maps',
+          appIcon: <PermissionIcon permission="الموقع الجغرافي" className="w-16 h-16 text-[#FF6A3B]" />,
+          permissions: ['الموقع الجغرافي', 'الكاميرا', 'الميكروفون', 'الصور', 'جهات الاتصال'],
+          correctPermissions: ['الموقع الجغرافي'],
+          explanation: "Google Maps يحتاج موقعك فقط لتقديم خدمات الملاحة والخرائط. فتح باقي الأذونات يسمح له بجمع بيانات لا علاقة لها بوظيفته الأساسية.",
+          risk: "المخاطر المحتملة: تسجيل صوتي أو التقاط صور في الخلفية، تحليل موقعك وربطه ببياناتك الشخصية، والوصول إلى جهات اتصالك."
+        },
+        {
+          id: 'zoom',
+          appName: 'Zoom',
+          appIcon: <PermissionIcon permission="الكاميرا" className="w-16 h-16 text-[#FF6A3B]" />,
+          permissions: ['الكاميرا', 'الميكروفون', 'الموقع الجغرافي', 'جهات الاتصال'],
+          correctPermissions: ['الكاميرا', 'الميكروفون'],
+          explanation: "Zoom يحتاج الكاميرا والميكروفون فقط لإجراء المكالمات الفيديو. منح أذونات إضافية يعطيه وصولاً لبيانات شخصية لا علاقة لها بالاجتماعات.",
+          risk: "المخاطر المحتملة: تحليل علاقاتك وجهات اتصالك، تتبع موقعك أثناء الاجتماعات، والوصول لملفاتك الشخصية."
+        },
+        {
+          id: 'google_drive',
+          appName: 'Google Drive',
+          appIcon: (
+              <svg className="w-16 h-16" viewBox="0 0 24 24">
+                  <path fill="#6C3FC6" d="M7.71 4.71L1.71 16.71a1 1 0 0 0 .87 1.58H14l-4.01-6.99z" />
+                  <path fill="#FF6A3B" d="M16.29 4.71L10.29 16.71a1 1 0 0 0 .87 1.58H21.42a1 1 0 0 0 .87-1.29L16.29 4.71z" />
+                  <path fill="#C04277" d="M9.42 18h5.16L12 22l-2.58-4z" />
+              </svg>
+          ),
+          permissions: ['الصور', 'الكاميرا', 'الميكروفون', 'جهات الاتصال', 'الموقع الجغرافي'],
+          correctPermissions: ['الصور'],
+          explanation: "Google Drive يحتاج فقط الوصول إلى الصور والملفات لتخزينها أو عرضها. فتح أذونات مثل الكاميرا أو الموقع أو جهات الاتصال يُعتبر مفرطًا، وقد يسمح بجمع بيانات لا علاقة لها بوظيفته.",
+          risk: "المخاطر المحتملة: الوصول إلى الكاميرا والميكروفون في الخلفية، تتبع موقعك، والوصول إلى جهات اتصالك دون داعٍ."
+        }
+      ];
+
+      // --- المحتوى من App.tsx ---
+
+      const Logo = () => (
+        <div className="absolute top-4 left-4 sm:top-6 sm:left-6 flex items-center gap-2 text-white">
+          <svg className="w-10 h-10 text-[#FF6A3B]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          <span className="font-bold hidden sm:block">تحدي الأذونات</span>
+        </div>
+      );
+
+      const IntroComponent = ({ onStart }) => (
+        <div className="w-full max-w-2xl mx-auto p-8 bg-white/10 backdrop-blur-md rounded-2xl shadow-lg border border-white/20 text-center animate-fade-in">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-white mb-4">
+            وش يطلب التطبيق؟
+          </h1>
+          <p className="text-lg font-bold text-[#FF6A3B] mb-6">تحدي أذونات التطبيقات</p>
+          <div className="text-right text-gray-200 text-base sm:text-lg space-y-4 mb-8">
+            <p>
+              سيُعرض عليك تطبيق يطلب مجموعة من الأذونات. مهمتك هي تحديد ما إذا كانت هذه الأذونات منطقية أم مفرطة.
+            </p>
+            <p>
+              الهدف هو توعيتك بخطورة منح أذونات غير ضرورية، وتشجيعك على مراجعة صلاحيات التطبيقات قبل تثبيتها لحماية خصوصيتك.
+            </p>
+          </div>
+          <button
+            onClick={onStart}
+            className="w-full sm:w-auto px-12 py-3 bg-[#FF6A3B] text-white font-bold text-xl rounded-xl shadow-lg hover:bg-[#ff5521] transition-transform duration-300 transform hover:scale-105"
+          >
+            ابدأ التحدي
+          </button>
+        </div>
+      );
+
+      const ChallengeComponent = ({ challenge, onComplete }) => {
+        const [selectedPermissions, setSelectedPermissions] = useState([]);
+
+        const togglePermission = (permission) => {
+          setSelectedPermissions(prev =>
+            prev.includes(permission)
+              ? prev.filter(p => p !== permission)
+              : [...prev, permission]
+          );
+        };
+
+        const handleSubmit = () => {
+          onComplete(selectedPermissions);
+        };
+
+        return (
+          <div className="w-full max-w-2xl mx-auto p-8 bg-white/10 backdrop-blur-md rounded-2xl shadow-lg border border-white/20 animate-fade-in">
+            <div className="flex flex-col items-center mb-6">
+              {challenge.appIcon}
+              <h2 className="text-3xl font-bold text-white mt-4">{challenge.appName}</h2>
+            </div>
+            <p className="text-center text-gray-200 text-lg mb-8">اختر الأذونات التي تعتقد أنها مناسبة لهذا التطبيق:</p>
+            <div className="space-y-3 mb-8">
+              {challenge.permissions.map(permission => (
+                <button
+                  key={permission}
+                  onClick={() => togglePermission(permission)}
+                  className={`w-full flex items-center justify-between p-4 rounded-lg border-2 transition-all duration-200 ${
+                    selectedPermissions.includes(permission)
+                      ? 'bg-[#6C3FC6] border-[#FF6A3B] text-white'
+                      : 'bg-white/10 border-transparent hover:border-white/50 text-gray-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <PermissionIcon permission={permission} />
+                    <span className="font-medium text-lg">{permission}</span>
+                  </div>
+                  <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${selectedPermissions.includes(permission) ? 'border-[#FF6A3B] bg-[#FF6A3B]' : 'border-gray-400'}`}>
+                    {selectedPermissions.includes(permission) && <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" /></svg>}
+                  </div>
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={handleSubmit}
+              className="w-full px-12 py-3 bg-[#FF6A3B] text-white font-bold text-xl rounded-xl shadow-lg hover:bg-[#ff5521] transition-transform duration-300 transform hover:scale-105"
+            >
+              تأكيد الإجابة
+            </button>
+          </div>
+        );
+      };
+
+      const ResultsComponent = ({ answers, onReset }) => {
+        const checkCorrect = (challengeIndex) => {
+          const challenge = CHALLENGES[challengeIndex];
+          const answer = answers[challengeIndex];
+          if (challenge.correctPermissions.length !== answer.length) return false;
+          const sortedCorrect = [...challenge.correctPermissions].sort();
+          const sortedAnswer = [...answer].sort();
+          return sortedCorrect.every((p, i) => p === sortedAnswer[i]);
+        };
+
+        let resultPage;
+        
+        const incorrectChecks = CHALLENGES.map((_, i) => checkCorrect(i));
+        const firstIncorrectIndex = incorrectChecks.findIndex(correct => !correct);
+
+        if (firstIncorrectIndex !== -1) {
+          const failedChallenge = CHALLENGES[firstIncorrectIndex];
+          resultPage = (
+            <div className="text-center">
+              <h2 className="text-3xl font-bold text-red-400 mb-4">خطأ في أذونات {failedChallenge.appName}</h2>
+              <div className="bg-red-500/20 p-6 rounded-lg text-white text-right">
+                  <p className="font-bold text-lg mb-2">الشرح:</p>
+                  <p className="mb-4">{failedChallenge.explanation}</p>
+                  <p className="font-bold text-lg text-red-300 mb-2">المخاطر المحتملة:</p>
+                  <p className="text-red-300">{failedChallenge.risk}</p>
+              </div>
+            </div>
+          );
+        } else {
+          resultPage = (
+            <div className="text-center">
+              <div className="mb-6">
+                  <span className="text-6xl">🎉</span>
+              </div>
+              <div className="p-6 border-2 border-[#FF6A3B] rounded-xl bg-white/10">
+                  <h2 className="text-2xl font-bold text-[#FF6A3B] mb-2">بطاقة المستخدم الذكي</h2>
+                  <h3 className="text-3xl font-extrabold text-white mb-4">أحسنت! اختياراتك كانت منطقية وآمنة.</h3>
+                  <p className="text-gray-200 text-lg">أنت الآن مستخدم ذكي يعرف كيف يحمي خصوصيته.</p>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div className="w-full max-w-2xl mx-auto p-8 bg-white/10 backdrop-blur-md rounded-2xl shadow-lg border border-white/20 animate-fade-in">
+              {resultPage}
+              <button
+                  onClick={onReset}
+                  className="w-full mt-8 px-12 py-3 bg-[#6C3FC6] text-white font-bold text-xl rounded-xl shadow-lg hover:bg-[#5a34a3] transition-transform duration-300 transform hover:scale-105"
+              >
+                  إعادة اللعب
+              </button>
+          </div>
+        );
+      };
+
+      const isAnswerCorrect = (challenge, answer) => {
+        if (challenge.correctPermissions.length !== answer.length) return false;
+        const sortedCorrect = [...challenge.correctPermissions].sort();
+        const sortedAnswer = [...answer].sort();
+        return sortedCorrect.every((p, i) => p === sortedAnswer[i]);
+      };
+
+      function App() {
+        const [page, setPage] = useState('intro');
+        const [answers, setAnswers] = useState([[], [], []]);
+
+        const handleStart = useCallback(() => {
+          setPage('challenge_0');
+        }, []);
+        
+        const handleChallengeComplete = useCallback((challengeIndex, selected) => {
+          const newAnswers = [...answers];
+          newAnswers[challengeIndex] = selected;
+          setAnswers(newAnswers);
+
+          if (challengeIndex === 0) {
+            if (!isAnswerCorrect(CHALLENGES[0], selected)) {
+              setPage('results');
+              return; 
+            }
+          }
+
+          if (challengeIndex < CHALLENGES.length - 1) {
+              setPage(`challenge_${challengeIndex + 1}`);
+          } else {
+              setPage('results');
+          }
+        }, [answers]);
+
+        const handleReset = useCallback(() => {
+          setAnswers([[], [], []]);
+          setPage('intro');
+        }, []);
+        
+        const renderContent = () => {
+          switch (page) {
+            case 'intro':
+              return <IntroComponent onStart={handleStart} />;
+            case 'challenge_0':
+              return <ChallengeComponent challenge={CHALLENGES[0]} onComplete={(selected) => handleChallengeComplete(0, selected)} />;
+            case 'challenge_1':
+              return <ChallengeComponent challenge={CHALLENGES[1]} onComplete={(selected) => handleChallengeComplete(1, selected)} />;
+            case 'challenge_2':
+              return <ChallengeComponent challenge={CHALLENGES[2]} onComplete={(selected) => handleChallengeComplete(2, selected)} />;
+            case 'results':
+              return <ResultsComponent answers={answers} onReset={handleReset} />;
+            default:
+              return <IntroComponent onStart={handleStart} />;
+          }
+        };
+
+        return (
+          <main className="min-h-screen w-full bg-gradient-to-br from-[#1e103d] via-[#6C3FC6] to-[#0d071a] flex items-center justify-center p-4 relative overflow-hidden">
+            <div className="absolute inset-0 bg-black/20"></div>
+            <Logo />
+            <div className="relative z-10 w-full">
+              {renderContent()}
+            </div>
+          </main>
+        );
+      }
+
+      // --- المحتوى من index.tsx ---
+
+      const rootElement = document.getElementById('root');
+      if (!rootElement) {
+        throw new Error("Could not find root element to mount to");
+      }
+
+      const root = ReactDOM.createRoot(rootElement);
+      root.render(
+        <React.StrictMode>
+          <App />
+        </React.StrictMode>
+      );
+    </script>
   </body>
 </html>
